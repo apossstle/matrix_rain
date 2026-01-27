@@ -14,26 +14,11 @@
   }
   html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
   canvas{display:block;width:100vw;height:100vh}
-  .badge{
-    position:fixed;
-    right:16px;
-    bottom:16px;
-    font-family:var(--font-family);
-    color:rgba(0,255,128,.9);
-    background:rgba(0,0,0,.35);
-    padding:8px 12px;
-    border-radius:10px;
-    backdrop-filter:blur(4px);
-    box-shadow:0 6px 18px rgba(0,0,0,.6);
-    font-weight:700;
-    letter-spacing:.04em;
-    font-size:13px;
-  }
+  
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="badge">Matrix Rain</div>
 <script>
 const CFG = {
   CHARS: "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -119,3 +104,4 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
