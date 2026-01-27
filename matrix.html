@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Matrix Rain</title>
+<style>
+  :root{
+    --bg:#000;
+    --head:#ccffcc;
+    --tail-strong:#00ff66;
+    --tail-weak:#002200;
+    --font-family: "Consolas", "Courier New", monospace;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+  .badge{
+    position:fixed;
+    right:16px;
+    bottom:16px;
+    font-family:var(--font-family);
+    color:rgba(0,255,128,.9);
+    background:rgba(0,0,0,.35);
+    padding:8px 12px;
+    border-radius:10px;
+    backdrop-filter:blur(4px);
+    box-shadow:0 6px 18px rgba(0,0,0,.6);
+    font-weight:700;
+    letter-spacing:.04em;
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="badge">Matrix Rain</div>
+<script>
+const CFG = {
+  CHARS: "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  FONT_SIZE: 18,
+  DENSITY: 0.66,
+  MIN_TAIL: 10,
+  MAX_TAIL: 28,
+  MIN_SPEED: 40,
+  MAX_SPEED: 180,
+  FADE_ALPHA: 0.075
+};
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let DPR = Math.max(1, window.devicePixelRatio || 1);
+let cols = [];
+function resize(){
+  DPR = Math.max(1, window.devicePixelRatio || 1);
+  const w = Math.max(10, innerWidth);
+  const h = Math.max(10, innerHeight);
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+  canvas.width = Math.round(w * DPR);
+  canvas.height = Math.round(h * DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.font = `${CFG.FONT_SIZE}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-family') || 'monospace'}`;
+  buildColumns();
+}
+function buildColumns(){
+  cols = [];
+  const charW = Math.ceil(ctx.measureText('W').width);
+  const count = Math.floor((canvas.width / DPR) / charW);
+  for(let i=0;i<count;i++){
+    if(Math.random() > CFG.DENSITY) continue;
+    const x = i * charW + charW * 0.5;
+    const tail = randInt(CFG.MIN_TAIL, CFG.MAX_TAIL);
+    const speed = randRange(CFG.MIN_SPEED, CFG.MAX_SPEED);
+    const y = -Math.random() * (canvas.height / DPR);
+    cols.push({x,y,tail,speed,charW,buffer: new Array(tail).fill('')});
+  }
+}
+function randRange(a,b){return a + Math.random() * (b - a);}
+function randInt(a,b){return Math.floor(a + Math.random() * (b - a + 1));}
+function pickChar(){return CFG.CHARS.charAt(Math.floor(Math.random()*CFG.CHARS.length));}
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(60, now - last) / 1000;
+  last = now;
+  ctx.fillStyle = `rgba(0,0,0,${CFG.FADE_ALPHA})`;
+  ctx.fillRect(0,0,canvas.width/DPR,canvas.height/DPR);
+  for(const col of cols){
+    col.y += col.speed * dt;
+    if(col.y - col.tail * CFG.FONT_SIZE > canvas.height / DPR + 50){
+      col.y = -Math.random() * (canvas.height/DPR);
+      col.tail = randInt(CFG.MIN_TAIL, CFG.MAX_TAIL);
+      col.speed = randRange(CFG.MIN_SPEED, CFG.MAX_SPEED);
+      col.buffer = new Array(col.tail).fill('');
+    }
+    for(let i=0;i<col.tail;i++){
+      const y = Math.round(col.y - i * CFG.FONT_SIZE);
+      if(y < -CFG.FONT_SIZE || y > canvas.height / DPR + CFG.FONT_SIZE) continue;
+      if(Math.random() < 0.06 || !col.buffer[i]) col.buffer[i] = pickChar();
+      if(i === 0){
+        ctx.fillStyle = "rgba(204,255,204,1)";
+        ctx.font = `bold ${CFG.FONT_SIZE}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-family') || 'monospace'}`;
+      } else {
+        const t = i / col.tail;
+        const g = Math.round(lerp(255, 30, t));
+        const r = Math.round(lerp(0, 0, t));
+        const b = Math.round(lerp(102, 10, t));
+        const alpha = lerp(1, 0.15, t);
+        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx.font = `${CFG.FONT_SIZE}px ${getComputedStyle(document.documentElement).getPropertyValue('--font-family') || 'monospace'}`;
+      }
+      ctx.fillText(col.buffer[i], Math.round(col.x - col.charW*0.5), y);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function lerp(a,b,t){return a + (b - a) * t;}
+window.addEventListener('resize', resize, {passive:true});
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
